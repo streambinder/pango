@@ -14,9 +14,10 @@ document gets amended.
 ### I. One Repository, One Deployable Unit
 
 The repository holds one deployable unit: the `pango` command line
-application. The root stays minimal: the `specs/` and `.specify/`
-entries are the exception that section 25 of the standard
-prescribes. (unciae §1, §2, §25)
+application. The root stays minimal: no method artifact sits
+at the repository root. The Spec Kit project root is
+`.github/`, as section 25 of the standard prescribes.
+(unciae §1, §2, §25)
 
 ### II. CI Is the Source of Truth
 
@@ -164,14 +165,28 @@ converge. The specify step opens with an investigation of the
 request as a hypothesis, on real data. The investigation record
 states the evidence and the outcome. A specification is a draft
 until the owner ratifies the specification. The artifacts live in
-`specs/NNN-<short-name>/` at the repository root. A completed
+`.github/specs/NNN-<short-name>/`. A completed
 feature directory is an immutable historical record. A bugfix and
 a small change skip the cycle; the pull request body states the
 rationale. A significant decision goes to the decision register
-under `.specify/memory/decisions/`, in MADR format, one file per
+under `.github/.specify/memory/decisions/`, in MADR format, one file per
 decision. A decision is a draft until the owner ratifies it. An
 accepted decision is reused; a superseded decision stays in the
 register and names its successor.
+
+The Spec Kit project root is `.github/`. CLI commands run from
+inside `.github` or with `SPECIFY_INIT_DIR=.github`. Scripts run
+as `.github/.specify/scripts/bash/...` from the repository root.
+`SPECIFY_FEATURE_DIRECTORY` takes a project-root-relative value
+such as `specs/007-x`, or an absolute path, never a
+repository-root-relative value. The scripts return `.github` as
+`REPO_ROOT`; the code, the tests, and the Git operations use the
+repository root. No `go test`, `gofumpt`, `golangci-lint`, or Git
+command runs with `.github` as its working directory on the
+strength of `REPO_ROOT` alone. A scaffolding refresh runs only
+from inside `.github`: `specify init --here` never runs from the
+repository root, where it would recreate a blank root
+`.specify/`.
 
 ## Working Agreements
 
@@ -203,8 +218,8 @@ without further sources.
   file before the push.
 - Codespell checks every text file in CI. Authored text passes
   codespell before the push.
-- Spec Kit manages the files under `.specify/`, except
-  `.specify/memory/`. Nobody edits a managed file by hand. The lint
+- Spec Kit manages the files under `.github/.specify/`, except
+  `.github/.specify/memory/`. Nobody edits a managed file by hand. The lint
   pipeline excludes the managed subtrees through targeted rules in
   the filter setting and in the linter configurations.
 
@@ -224,4 +239,4 @@ review checks compliance with this constitution. A rule that proves
 wrong is amended through a recorded decision; the rule is never
 silently ignored.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-26 | **Last Amended**: 2026-11-26
+**Version**: 1.1.0 | **Ratified**: 2026-11-26 | **Last Amended**: 2026-12-14
