@@ -19,39 +19,39 @@ flowchart TB
 
     subgraph GATE["start gate — Fetch starts only if both succeed"]
         direction LR
-        IDX["Indexer<br/>scans ~/Music · index by Spotify ID (ID3)"]
-        AUTH["Authenticator<br/>Spotify OAuth · session.json"]
+        IDX["Indexer<br/>scans ~/Music · remembers what's already there"]
+        AUTH["Authenticator<br/>signs in to Spotify"]
     end
 
-    IDX -- "semaphore<br/>chan bool · cap 1" --> FETCH
-    AUTH -- "semaphore<br/>chan bool · cap 1" --> FETCH
+    IDX -- "ready" --> FETCH
+    AUTH -- "ready" --> FETCH
     CLI --> FETCH
 
-    FETCH["Fetcher<br/>Spotify API, serial per collection<br/>library → album → track → playlist"]
-    FETCH --> QD["decide queue<br/>chan interface{} · *Track · buf 4096"]
-    FETCH --> QM["mix queue<br/>chan interface{} · *Playlist · buf 4096"]
+    FETCH["Fetcher<br/>reads your library from Spotify<br/>library → album → track → playlist"]
+    FETCH --> QD["decide queue<br/>tracks waiting to be checked"]
+    FETCH --> QM["mix queue<br/>playlists waiting for their files"]
 
-    QD --> DEC["Decider · ×4 workers<br/>index check-and-claim (mutex)<br/>skip if Installed / Online · collision = fatal<br/>YouTube search · max 2 concurrent searches<br/>circuit breaker: 3 consecutive failures"]
-    DEC --> QC["collect queue<br/>chan interface{} · *Track · buf 4096"]
+    QD --> DEC["Decider · 4 in parallel<br/>skips tracks already downloaded or streaming-only<br/>finds each track on YouTube"]
+    DEC --> QC["collect queue<br/>tracks ready to download"]
 
-    QC --> COL["Collector · ×4 workers<br/>per track: 3 sub-tasks in parallel"]
-    COL --> DL["Downloader<br/>YouTube audio → .download file"]
-    COL --> LY["Composer<br/>Genius + LRCLIB · synced LRC preferred"]
-    COL --> PA["Painter<br/>Spotify artwork → []byte · chan cap 1"]
-    DL --> JOIN["join: waits for all 3<br/>failure = track dropped, sync continues"]
+    QC --> COL["Collector · 4 in parallel<br/>downloads 3 things at once per track"]
+    COL --> DL["Downloader<br/>downloads the audio"]
+    COL --> LY["Composer<br/>finds the lyrics"]
+    COL --> PA["Painter<br/>downloads the cover art"]
+    DL --> JOIN["waits for all 3<br/>if one fails, the track is skipped"]
     LY --> JOIN
     PA --> JOIN
 
-    JOIN --> QP["process queue<br/>chan interface{} · *Track · buf 4096"]
-    QP --> PROC["Processor · ×4 workers<br/>loudnorm -14 LUFS · ID3 tags<br/>failure = sync abort"]
-    PROC --> QI["install queue<br/>chan interface{} · *Track · buf 4096"]
-    QI --> INST["Installer · ×1, serial<br/>moves to final path · index = Installed"]
-    INST -- "semaphore<br/>chan bool · cap 1" --> MIX
+    JOIN --> QP["process queue<br/>tracks ready to be finished"]
+    QP --> PROC["Processor · 4 in parallel<br/>evens out the volume · writes song details<br/>if it fails, the sync stops"]
+    PROC --> QI["install queue<br/>finished tracks waiting to be placed"]
+    QI --> INST["Installer<br/>moves each track to its final place<br/>one at a time"]
+    INST -- "all installed" --> MIX
 
-    QM --> MIX["Mixer<br/>waits for Install to finish<br/>M3U / PLS · skips non-installed tracks"]
-    MIX --> OUT["~/Music<br/>tracks + playlist files"]
+    QM --> MIX["Mixer<br/>waits for all tracks, then writes the playlist files<br/>skips tracks that didn't make it"]
+    MIX --> OUT["~/Music<br/>your music + playlist files"]
 
-    NOTE["queue lifecycle: Fetch closes decide + mix · Decider closes collect<br/>Collector closes process · Processor closes install"]
+    NOTE["each step closes its queue when done,<br/>so the next one knows the work is over"]
     NOTE -.-> QD
     NOTE -.-> QM
 
