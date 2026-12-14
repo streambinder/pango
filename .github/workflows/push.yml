@@ -41,10 +41,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VALIDATE_ALL_CODEBASE: ${{ !contains(github.event_name, 'pull_request') }}
           VALIDATE_GO: false
-          # The .specify/ subtrees and manifests are Spec Kit managed files:
+          # The .github/.specify/ subtrees and manifests are Spec Kit managed files:
           # the CLI tracks them by hash, so linting them fights every refresh.
-          # .specify/memory/ stays linted: the constitution and the decision
-          # register are authored content.
+          # .github/.specify/memory/ stays linted: the constitution and the decision
+          # register are authored content. The specs live under .github/specs/.
           FILTER_REGEX_EXCLUDE: "\\.specify/(commands|templates|scripts|workflows|integrations)/.*|\\.specify/[^/]+\\.json"
           SAVE_SUPER_LINTER_OUTPUT: false
           MULTI_STATUS: false
