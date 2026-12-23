@@ -163,6 +163,8 @@ jobs:
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        env:
+          DOCKER_BUILD_RECORD_RETENTION_DAYS: 7
         with:
           secrets: |
             SPOTIFY_ID=${{ secrets.SPOTIFY_ID }}
